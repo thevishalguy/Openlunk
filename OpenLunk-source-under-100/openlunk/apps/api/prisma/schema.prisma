@@ -1,0 +1,236 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+enum Role {
+  APPLICANT
+  COMPANY
+}
+enum PostKind {
+  PORTFOLIO
+  JOB
+  UPDATE
+  CULTURE
+  CHALLENGE
+}
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+  CODE
+}
+enum EngagementKind {
+  LIKE
+  BOOKMARK
+}
+enum MessageKind {
+  TEXT
+  OFFER
+  INTERVIEW
+  FILE
+}
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  DISCUSSING
+}
+enum InterviewStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+}
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  username String? @unique
+  passwordHash String
+  displayName String
+  avatarUrl String?
+  role Role
+  createdAt DateTime @default(now())
+  applicantProfile ApplicantProfile?
+  companyProfile CompanyProfile?
+  posts Post[]
+  engagements Engagement[]
+  comments Comment[]
+  messages Message[]
+  applications Application[]
+  postViews PostView[]
+  candidateNotes CandidateNote[]
+  applicantConversations Conversation[] @relation("ApplicantConversations")
+  companyConversations Conversation[] @relation("CompanyConversations")
+  applicantOffers JobOffer[] @relation("ApplicantOffers")
+  companyOffers JobOffer[] @relation("CompanyOffers")
+  hostedInterviews InterviewSession[] @relation("HostedInterviews")
+  applicantInterviews InterviewSession[] @relation("ApplicantInterviews")
+}
+model ApplicantProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio String @default("")
+  skillsJson String @default("[]")
+  resumeUrl String?
+  socialLinksJson String @default("[]")
+  experienceLevel String?
+  timeZone String?
+}
+model CompanyProfile {
+  id String @id @default(cuid())
+  userId String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  overview String @default("")
+  industry String @default("")
+  size String @default("")
+  website String?
+  verified Boolean @default(false)
+}
+model Post {
+  id String @id @default(cuid())
+  authorId String
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  kind PostKind
+  formatLabel String @default("")
+  title String
+  body String
+  codeSnippet String?
+  tagsJson String @default("[]")
+  projectUrl String?
+  location String?
+  remote Boolean @default(false)
+  compensationMin Int?
+  compensationMax Int?
+  currency String?
+  published Boolean @default(true)
+  archived Boolean @default(false)
+  closed Boolean @default(false)
+  clickCount Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  media PostMedia[]
+  engagements Engagement[]
+  comments Comment[]
+  applications Application[]
+  views PostView[]
+  @@index([kind, published, createdAt])
+}
+model PostView {
+  id String @id @default(cuid())
+  postId String
+  userId String
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([postId, userId])
+}
+model PostMedia {
+  id String @id @default(cuid())
+  postId String
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  kind MediaKind
+  url String
+  name String
+}
+model Engagement {
+  id String @id @default(cuid())
+  postId String
+  userId String
+  kind EngagementKind
+  createdAt DateTime @default(now())
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([postId, userId, kind])
+}
+model Comment {
+  id String @id @default(cuid())
+  postId String
+  authorId String
+  body String
+  createdAt DateTime @default(now())
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+model Application {
+  id String @id @default(cuid())
+  postId String
+  applicantId String
+  note String @default("")
+  status String @default("SUBMITTED")
+  createdAt DateTime @default(now())
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  notes CandidateNote[]
+  @@unique([postId, applicantId])
+}
+model CandidateNote {
+  id String @id @default(cuid())
+  applicationId String
+  authorId String
+  body String
+  createdAt DateTime @default(now())
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+model Conversation {
+  id String @id @default(cuid())
+  applicantId String
+  companyId String
+  applicant User @relation("ApplicantConversations", fields: [applicantId], references: [id], onDelete: Cascade)
+  company User @relation("CompanyConversations", fields: [companyId], references: [id], onDelete: Cascade)
+  messages Message[]
+  offers JobOffer[]
+  interviews InterviewSession[]
+  updatedAt DateTime @updatedAt
+  applicantReadAt DateTime?
+  companyReadAt DateTime?
+  @@unique([applicantId, companyId])
+}
+model Message {
+  id String @id @default(cuid())
+  conversationId String
+  senderId String
+  kind MessageKind @default(TEXT)
+  body String
+  fileUrl String?
+  offerId String?
+  interviewId String?
+  createdAt DateTime @default(now())
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  @@index([conversationId, createdAt])
+}
+model JobOffer {
+  id String @id @default(cuid())
+  conversationId String
+  companyId String
+  applicantId String
+  roleTitle String
+  compensation String
+  jobType String
+  message String
+  status OfferStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  company User @relation("CompanyOffers", fields: [companyId], references: [id], onDelete: Cascade)
+  applicant User @relation("ApplicantOffers", fields: [applicantId], references: [id], onDelete: Cascade)
+}
+model InterviewSession {
+  id String @id @default(cuid())
+  conversationId String
+  hostId String
+  applicantId String
+  title String
+  startsAt DateTime?
+  timeZone String?
+  status InterviewStatus @default(SCHEDULED)
+  createdAt DateTime @default(now())
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  host User @relation("HostedInterviews", fields: [hostId], references: [id], onDelete: Cascade)
+  applicant User @relation("ApplicantInterviews", fields: [applicantId], references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,23 @@
+{
+  "name": "openlunk",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run db:push && npm run db:generate && npm run db:seed && node scripts/dev.mjs",
+    "db:push": "node scripts/ensure-db.mjs && prisma db push --schema apps/api/prisma/schema.prisma --skip-generate",
+    "db:seed": "tsx apps/api/prisma/seed.ts",
+    "build": "npm run build -w @openlunk/shared && npm run build -w @openlunk/api && npm run build -w @openlunk/web",
+    "typecheck": "tsc -b packages/shared apps/api apps/web",
+    "smoke": "node scripts/smoke.mjs",
+    "start": "npm run start -w @openlunk/api",
+    "db:generate": "node scripts/generate-client.mjs",
+    "postinstall": "node scripts/generate-client.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prisma": "^6.9.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}

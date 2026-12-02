@@ -1,0 +1,15 @@
+{
+  "name": "openlunk",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "postinstall": "node scripts/ensure-env.mjs && npm --prefix openlunk install --no-audit --no-fund",
+    "dev": "node scripts/ensure-env.mjs && npm --prefix openlunk run dev",
+    "build": "npm --prefix openlunk run build",
+    "typecheck": "npm --prefix openlunk run typecheck",
+    "db:push": "npm --prefix openlunk run db:push",
+    "db:generate": "npm --prefix openlunk run db:generate",
+    "db:seed": "npm --prefix openlunk run db:seed",
+    "smoke": "npm --prefix openlunk run smoke"
+  }
+}
